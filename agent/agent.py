@@ -1,3 +1,9 @@
+"""Agent wiring for the RAG system.
+
+This module connects the LLM agent to the lower-level tool layer.
+The tool layer does the actual DB/search work; this file mainly adapts
+those results into the shape the agent framework expects.
+"""
 
 import logging
 from typing import Dict, Any, List, Optional
@@ -25,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class AgentDependencies:
-    """Dependencies for the agent."""
+    """Per-request state passed into the agent runtime."""
     session_id: str
     user_id: Optional[str] = None
     search_preferences: Dict[str, Any] = None
@@ -37,7 +43,7 @@ class AgentDependencies:
                 "default_limit": 10
             }
 
-# Initialize the agent with flexible model configuration
+# The agent is stateless across requests; request-specific values come from deps.
 rag_agent = Agent(
     get_llm_model(),
     deps_type=AgentDependencies,
@@ -72,7 +78,7 @@ async def vector_search(
     
     results = await vector_search_tool(input_data)
     
-    # Convert results to dict for agent
+    # Convert typed tool results into plain dicts for the agent runtime.
     return [
         {
             "content": r.content,
@@ -114,7 +120,7 @@ async def hybrid_search(
     
     results = await hybrid_search_tool(input_data)
     
-    # Convert results to dict for agent
+    # Keep the return payload JSON-serializable for tool consumption.
     return [
         {
             "content": r.content,
@@ -196,4 +202,3 @@ async def list_documents(
         }
         for d in documents
     ]
-

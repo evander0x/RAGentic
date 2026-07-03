@@ -1,3 +1,8 @@
+"""Database access helpers for sessions, messages, documents, and search.
+
+This module owns the PostgreSQL connection pool and all SQL-facing helpers.
+Keeping raw SQL here makes the API layer easier to follow.
+"""
 
 import os
 import json
@@ -17,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 class DatabasePool:
-    """Manages PostgreSQL connection pool."""
+    """Owns a shared asyncpg pool for the whole process."""
     
     def __init__(self, database_url: Optional[str] = None):
         """
@@ -78,6 +83,7 @@ async def close_database():
     await db_pool.close()
 
 async def execute_init_sql(sql_path: str):
+    # Only create schema on first start; later runs reuse the existing tables.
     async with db_pool.acquire() as conn:
         row = await conn.fetchrow("""
             SELECT EXISTS (
@@ -114,6 +120,7 @@ async def create_session(
         Session ID
     """
     async with db_pool.acquire() as conn:
+        # Store an expiry so stale chat sessions can be ignored by reads.
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=timeout_minutes)
         
         result = await conn.fetchrow(
@@ -304,6 +311,7 @@ async def list_documents(
         List of documents
     """
     async with db_pool.acquire() as conn:
+        # Build the base query once, then add optional filters and pagination.
         query = """
             SELECT 
                 d.id::text,
@@ -321,6 +329,7 @@ async def list_documents(
         conditions = []
         
         if metadata_filter:
+            # jsonb containment lets PostgreSQL filter by metadata fields directly.
             conditions.append(f"d.metadata @> ${len(params) + 1}::jsonb")
             params.append(json.dumps(metadata_filter))
         
@@ -366,6 +375,7 @@ async def vector_search(
         List of matching chunks ordered by similarity (best first)
     """
     async with db_pool.acquire() as conn:
+        # pgvector expects a vector literal string, not a Python list object.
         embedding_str = '[' + ','.join(map(str, embedding)) + ']'
         results = await conn.fetch(
             "SELECT * FROM match_chunks($1::vector, $2)",
@@ -405,6 +415,7 @@ async def hybrid_search(
         List of matching chunks ordered by combined score (best first)
     """
     async with db_pool.acquire() as conn:
+        # Hybrid search combines vector similarity with text matching in SQL.
         embedding_str = '[' + ','.join(map(str, embedding)) + ']'
         
         results = await conn.fetch(

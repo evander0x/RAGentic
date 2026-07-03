@@ -2,9 +2,15 @@ services:
   api:
     volumes:
       - .:/app
+      - api_venv:/app/.venv
     command: uvicorn agent.api:app --host ${APP_HOST} --port ${APP_PORT} --reload
 
   ui:
     volumes:
       - .:/app
+      - ui_venv:/app/.venv
     command: streamlit run ui/app.py --server.port=${SERVER_PORT} --server.address=${SERVER_HOST}
+
+volumes:
+  api_venv:
+  ui_venv:
