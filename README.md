@@ -4,6 +4,22 @@
 
 RAGentic pairs a **Pydantic AI** agent (backend) with a **Next.js** chat UI (frontend), backed by **PostgreSQL + pgvector**. It is built as a clean, modular, production-ready monorepo and runs entirely with Docker Compose.
 
+## 📖 About This Project
+
+> **RAGentic is built primarily as a learning resource for building real-world AI applications.**
+> It is a small but complete reference implementation that walks through the core building blocks of an Agentic RAG system — from document ingestion to a streaming chat UI — so you can read the code, run it locally, and adapt the patterns to your own projects.
+
+By reading and running this project, you will learn how to combine the following technical points:
+
+- **Agentic RAG pattern** — let an LLM-driven agent *decide* when and how to retrieve, instead of a fixed retrieve-then-read pipeline.
+- **Tool-calling agents** — define retrieval tools and let a **Pydantic AI** agent invoke them autonomously.
+- **Vector & hybrid search** — semantic search with **pgvector** plus keyword signals, and how to fuse them.
+- **Embedding & chunking pipeline** — extract text/tables/images from PDFs (**Docling**), chunk, embed, and store them in PostgreSQL.
+- **Streaming responses** — push tokens to the browser in real time over **Server-Sent Events (SSE)**.
+- **Pluggable LLM providers** — swap between **OpenAI** and **Qwen / DashScope** through one config surface.
+- **Modern full-stack** — **FastAPI** backend + **Next.js (App Router)** + **Tailwind / shadcn-ui** frontend, with a typed API client.
+- **Containerized monorepo** — orchestrate services with **Docker Compose** for one-command local runs and hot-reload dev.
+
 ---
 
 ## ✨ Features
