@@ -60,7 +60,7 @@ export default function Home() {
       <header className="flex items-center justify-between px-4 py-2.5 border-b">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-primary" />
-          <span className="font-semibold text-sm">Agentic RAG</span>
+          <span className="font-semibold text-sm">RAGentic</span>
         </div>
         <div className="flex items-center gap-4">
           <StatusIndicator label="API" ok={apiOk} />
@@ -94,7 +94,7 @@ export default function Home() {
             <div className="rounded-full bg-muted p-4 mb-4">
               <Database className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h2 className="text-lg font-semibold mb-1">Agentic RAG</h2>
+            <h2 className="text-lg font-semibold mb-1">RAGentic</h2>
             <p className="text-sm text-muted-foreground max-w-sm">
               Ask questions about your document collection. The AI agent will
               search and synthesize answers from your knowledge base.

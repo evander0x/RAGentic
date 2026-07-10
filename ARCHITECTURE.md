@@ -1,4 +1,4 @@
-# Agentic RAG 项目架构与技术栈
+# RAGentic 项目架构与技术栈
 
 > 本文档描述项目当前的**实际架构**（代码为准）。旧的 `README.md` 仍包含 Streamlit UI、旧目录结构等过时信息，以本文为准。
 
@@ -62,7 +62,7 @@
 ## 3. 目录结构（当前）
 
 ```
-agentic_rag_project/
+RAGentic/
 ├── backend/
 │   ├── agent/
 │   │   ├── agent.py         # Pydantic AI agent 定义 + 工具注册（vector/hybrid/get_document/list_documents）
@@ -151,7 +151,7 @@ agentic_rag_project/
 | `EMBEDDING_MODEL` | 嵌入模型 | `text-embedding-3-small` |
 | `LLM_PROVIDER` / `EMBEDDING_PROVIDER` | `openai` 或 `qwen` | `openai` |
 | `DASHSCOPE_API_KEY` / `QWEN_BASE_URL` / `QWEN_EMBEDDING_MODEL` | 切换 Qwen 时使用 | 阿里 DashScope 兼容端点 |
-| `NEXT_PUBLIC_API_URL` | 前端 API 基址 | 前端开发覆盖为**空**（回退 `/api` 同源），避免浏览器无法解析 `api` 容器名 |
+| `NEXT_PUBLIC_API_URL` | 前端 API 基址 | 默认**留空**（`.env.example` 已注释），走同源 `/api` 代理，避免浏览器无法解析 `api` 容器名 |
 
 ---
 

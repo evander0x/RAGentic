@@ -1,337 +1,191 @@
+# RAGentic
 
-# Agentic RAG Project
+> An **Agentic RAG** (Retrieval-Augmented Generation) system: ask questions in natural language and an AI agent retrieves from your documents with vector / hybrid search, then streams answers back in real time.
 
-A modern Agentic RAG (Retrieval-Augmented Generation) system built with Pydantic AI, FastAPI, and PostgreSQL (pgvector). This project provides a scalable, modular, and production-ready foundation for document-based AI applications.
-## 📋 Table of Contents
+RAGentic pairs a **Pydantic AI** agent (backend) with a **Next.js** chat UI (frontend), backed by **PostgreSQL + pgvector**. It is built as a clean, modular, production-ready monorepo and runs entirely with Docker Compose.
 
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Installation](#installation)
-- [Usage](#usage)
-- [API Reference](#api-reference)
-- [Project Structure](#project-structure)
-- [Development](#development)
-- [Testing](#testing)
-- [License](#license)
+---
 
 ## ✨ Features
 
-- 🧠 Pydantic AI-based intelligent agent system
-- 🔍 Multiple search strategies: Vector Search and Hybrid Search
-- 📄 Advanced PDF processing: Table and image extraction with Docling
-- 💾 Database: PostgreSQL + pgvector extension
-- 🌊 Real-time streaming: Live responses via Server-Sent Events
-- 🎯 Session management: Conversation history and context retention
-- 🐳 Docker containerization: Easy deployment
-- 🔧 Type safety: Reliable data handling with Pydantic models
-- ⚡ Instant ingestion: Upload documents and query immediately
+- 🧠 **Agentic retrieval** — a Pydantic AI agent decides when to call vector / hybrid search tools.
+- 🔍 **Hybrid search** — combine semantic (pgvector) and keyword signals.
+- 📄 **PDF ingestion** — tables and images extracted via **Docling**.
+- 💾 **PostgreSQL + pgvector** — document, chunk, vector and session storage.
+- 🌊 **Streaming answers** — live responses over **Server-Sent Events (SSE)**.
+- 💬 **Session memory** — multi-turn conversation context.
+- 🐳 **One-command deploy** — `docker compose up`.
+- 🔌 **Pluggable LLMs** — OpenAI or Alibaba **Qwen / DashScope** via a compatible endpoint.
+- ⚡ **Hot-reload dev mode** — source mounted, no rebuild needed.
 
-## 🛠️ Tech Stack
+## 🛠 Tech Stack
 
-### Backend
+| Layer | Technology |
+|-------|-------------|
+| Backend | **FastAPI**, **Pydantic AI**, **asyncpg**, **LangChain**, **Docling** |
+| Vector DB | **PostgreSQL 17 + pgvector** |
+| LLM / Embeddings | **OpenAI** or **Qwen / DashScope** (OpenAI-compatible) |
+| Frontend | **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, **shadcn/ui**, **Base UI** |
+| Infra | **Docker Compose**, **uv**, **Redis 7** (optional, pre-wired) |
 
-- [Pydantic AI](https://ai.pydantic.dev/) - AI Agent Framework
-- [FastAPI](https://fastapi.tiangolo.com/) - Modern Python web framework
-- [LangChain](https://langchain.readthedocs.io/) - Document processing and embeddings
-- [Docling](https://github.com/DS4SD/docling) - PDF extraction and analysis
-- [AsyncPG](https://magicstack.github.io/asyncpg/) - PostgreSQL async client
-- [pgvector](https://github.com/pgvector/pgvector) - Vector similarity search
-
-### Frontend
-
-- [Streamlit](https://streamlit.io/) - Interactive web interface
-
-### Infrastructure
-
-- [PostgreSQL 17](https://www.postgresql.org/) - Primary database
-- [Docker Compose](https://docs.docker.com/compose/) - Multi-container deployment
-- [uv](https://github.com/astral-sh/uv) - Fast Python package installer
-
-## 🚀 Installation
+## 🚀 Quick Start
 
 ### Prerequisites
 
-- Python 3.12+
 - Docker & Docker Compose
-- Git
+- An LLM API key (OpenAI **or** Alibaba DashScope / Qwen)
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/serkanyasr/ntt_rag_project.git
-cd ntt_rag_project
-```
-
-### 2. Set Up Environment Variables
-
-Create a `.env` file:
+### 1. Clone
 
 ```bash
-# API Configuration
-APP_ENV=development
-LOG_LEVEL=INFO
-APP_HOST=0.0.0.0
-APP_PORT=8058
-API_URL=http://api:8058
-
-# Streamlit Configuration
-SERVER_PORT=8501
-SERVER_HOST=0.0.0.0
-
-# PostgreSQL Vector DB Configuration
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_HOST=postgres
-DB_PORT=5432
-DB_NAME=vector_db
-
-# OpenAI API Configuration (required)
-OPENAI_API_KEY=your_openai_api_key
-LLM_CHOICE=gpt-4o-mini
-EMBEDDING_MODEL=text-embedding-3-small
+git clone https://github.com/evander0x/RAGentic.git
+cd RAGentic
 ```
 
-### 3. Start with Docker
+### 2. Configure environment
 
 ```bash
-docker-compose up -d
-docker-compose logs -f
+cp .env.example .env
 ```
 
-## 📚 Usage
+Edit `.env` and set your provider:
 
-### Web Interface
+- **OpenAI** (default):
+  ```bash
+  LLM_PROVIDER=openai
+  EMBEDDING_PROVIDER=openai
+  OPENAI_API_KEY=sk-...
+  ```
+- **Qwen / DashScope**:
+  ```bash
+  LLM_PROVIDER=qwen
+  EMBEDDING_PROVIDER=qwen
+  DASHSCOPE_API_KEY=sk-...
+  ```
 
-Access the Streamlit UI: <http://localhost:8501>
+> Note: `NEXT_PUBLIC_API_URL` is intentionally left empty. The browser uses the
+> same-origin `/api` path, which Next.js proxies to the backend inside Docker.
 
-The web interface now includes:
+### 3. Start
 
-- **Interactive Chat**: Ask questions about your uploaded documents
-- **Health Monitoring**: Check API connection status
-- **Session Management**: Persistent conversation history
+```bash
+docker compose up -d --build
+```
 
-### API Usage
+| Service | URL |
+|---------|-----|
+| Frontend (chat UI) | **http://localhost:3000** |
+| Backend API docs | http://localhost:8058/docs |
+| Health check | http://localhost:8058/health |
 
-FastAPI documentation: <http://localhost:8058/docs>
+## 📚 Ingest Your Documents
 
-#### Chat Endpoint Example
+Drop PDFs into `documents/` and run the ingestion pipeline:
+
+```bash
+docker compose exec api python -m ingestion.ingest --documents documents/
+```
+
+This extracts text/tables/images (Docling), chunks them, embeds them, and writes
+everything into PostgreSQL + pgvector. Once ingested, ask questions in the UI.
+
+> The 6 sample PDFs shipped in `documents/` are git-ignored and not part of the
+> repository. Add your own documents before ingesting.
+
+## 🔌 API Reference
+
+Base URL: `http://localhost:8058` (or `/api` through the frontend proxy).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/chat` | Single (non-streaming) chat reply |
+| `POST` | `/chat/stream` | **Streaming** chat via SSE (used by the UI) |
+| `POST` | `/search/vector` | Pure vector search |
+| `POST` | `/search/hybrid` | Hybrid (vector + keyword) search |
+| `GET`  | `/documents` | List ingested documents (paginated) |
+| `GET`  | `/sessions/{session_id}` | Conversation history |
+| `GET`  | `/health` | System status (DB / LLM) |
+
+### Streaming example
 
 ```python
-import requests
+import requests, json
 
-response = requests.post("http://localhost:8058/chat", json={
-    "message": "Hello, how can I help you?",
-    "session_id": "optional-session-id",
-    "user_id": "user-123",
-    "search_type": "hybrid"
-})
-print(response.json())
-```
-
-#### Streaming Chat Example
-
-```python
-import requests
-import json
-
-response = requests.post(
+with requests.post(
     "http://localhost:8058/chat/stream",
-    json={
-        "message": "Give a long explanation",
-        "search_type": "hybrid"
-    },
-    stream=True
-)
-
-for line in response.iter_lines():
-    if line.startswith(b'data: '):
-        data = json.loads(line[6:])
-        if data.get("type") == "text":
-            print(data.get("content"), end="")
+    json={"message": "Summarize the key findings", "search_type": "hybrid"},
+    stream=True,
+) as r:
+    for line in r.iter_lines():
+        if line.startswith(b"data: "):
+            evt = json.loads(line[6:])
+            if evt.get("type") == "text":
+                print(evt["content"], end="")
 ```
 
-### Document Ingestion
+## 🏗 Project Structure
 
-#### Command Line Ingestion
+```
+RAGentic/
+├── backend/
+│   ├── agent/            # FastAPI app + Pydantic AI agent
+│   │   ├── api.py        # Routes, lifespan, CORS, SSE endpoints
+│   │   ├── agent.py      # Agent definition + tool registration
+│   │   ├── tools.py      # vector / hybrid / document retrieval tools
+│   │   ├── db_utils.py   # asyncpg pool + DB operations
+│   │   ├── providers.py  # LLM & embedding providers (OpenAI / Qwen)
+│   │   ├── models.py     # Pydantic request/response models
+│   │   └── prompts.py    # System prompts
+│   ├── ingestion/        # Document pipeline
+│   │   ├── ingest.py     # Extract → chunk → embed → store
+│   │   ├── extract_files.py
+│   │   └── chunker.py
+│   ├── sql/schema.sql    # DB schema (with pgvector columns)
+│   ├── tests/            # pytest suite
+│   ├── pyproject.toml   # Python deps (uv)
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── app/          # App Router (layout, chat page)
+│   │   ├── components/   # Chat UI + shadcn/ui primitives
+│   │   ├── hooks/        # Client hooks
+│   │   ├── lib/api.ts    # API client (fetch + SSE)
+│   │   └── types/api.ts  # TypeScript types
+│   ├── next.config.ts    # standalone output + /api proxy
+│   └── Dockerfile
+├── documents/            # Drop your PDFs here (git-ignored)
+├── docker-compose.yml    # Production services
+├── docker-compose.override.yml  # Dev hot-reload
+├── .env.example
+└── README.md
+```
+
+## 💻 Development (hot reload)
+
+`docker-compose.override.yml` mounts source and runs the dev servers:
 
 ```bash
-# Place your PDF documents in the documents/ folder
-cp your_document.pdf documents/
-
-# Run the ingestion script
-python -m ingestion.ingest --documents documents/
+docker compose up -d        # uses override automatically
 ```
 
-## 📖 API Reference
-
-### Endpoints
-
-#### Chat Endpoints
-
-- `POST /chat` - Single chat message
-- `POST /chat/stream` - Streaming chat
-- `GET /chat/sessions/{session_id}` - Session history
-
-#### Search Endpoints
-
-- `POST /search/vector` - Vector search
-- `POST /search/hybrid` - Hybrid search
-
-#### Health Check
-
-- `GET /health` - System status
-
-### Request/Response Models
-
-#### Chat Request
-
-```json
-{
-  "message": "Your question",
-  "session_id": "optional-session-id",
-  "user_id": "user-id",
-  "search_type": "hybrid",
-  "metadata": {}
-}
-```
-
-
-#### Search Request
-
-```json
-{
-  "query": "Search query",
-  "search_type": "vector",
-  "limit": 10,
-  "filters": {}
-}
-```
-
-## 🏗️ Project Structure
-
-```text
-ntt_rag_project/
-├── agent/                  # AI Agent and business logic
-│   ├── agent.py           # Main Pydantic AI agent
-│   ├── api.py             # FastAPI endpoints
-│   ├── db_utils.py        # Database operations
-│   ├── models.py          # Pydantic models
-│   ├── prompts.py         # System prompts
-│   ├── providers.py       # LLM and embedding providers
-│   └── tools.py           # Agent tools
-├── ingestion/             # Document processing
-│   ├── chunker.py         # Text chunking
-│   ├── extract_files.py   # PDF extraction
-│   └── ingest.py          # Main ingestion pipeline
-├── ui/                    # Streamlit UI
-│   └── app.py
-├── sql/                   # Database schema
-│   └── schema.sql
-├── tests/                 # Test files
-├── documents/             # PDF documents
-├── docker-compose.yml     # Container orchestration
-├── Dockerfile
-└── pyproject.toml         # Python dependencies
-```
-
-### Main Components
-
-#### Agent (`/agent/`)
-
-- **agent.py**: Pydantic AI agent definition and tool registrations
-- **api.py**: FastAPI web server and endpoints
-- **tools.py**: Vector search, hybrid search, document retrieval tools
-- **db_utils.py**: PostgreSQL operations and connection management
-- **models.py**: Pydantic data models and validation
-
-#### Ingestion (`/ingestion/`)
-
-- **ingest.py**: Main document processing pipeline
-- **extract_files.py**: PDF text, table, and image extraction
-- **chunker.py**: Intelligent text chunking strategies
-
-## 🧪 Testing
-
-### Running Tests
-
-```bash
-pytest
-pytest tests/agent/test_models.py
-pytest --cov=agent --cov=ingestion
-```
-
-### Test Categories
-
-- **Model Tests**: Pydantic model validation
-- **Agent Tests**: AI agent functionality
-- **Database Tests**: PostgreSQL operations
-- **Ingestion Tests**: Document processing
-
-## ⚙️ Development
-
-### Development Setup
-
-```bash
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install uv
-uv pip install -r pyproject.toml
-pre-commit install
-```
-
-
-### Logging
-
-```bash
-export LOG_LEVEL=DEBUG
-docker-compose logs -f api
-```
+- `api` — source mounted, `uv` venv in a named volume, `--reload` on.
+- `frontend` — source mounted, `node_modules` in a named volume (Linux-native), `npm run dev`.
 
 ## 🔧 Configuration
 
-### Environment Variables
-
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DB_NAME` | PostgreSQL database name | `rag_db` |
-| `DB_USER` | PostgreSQL user | `rag_user` |
-| `DB_PASSWORD` | PostgreSQL password | - |
-| `OPENAI_API_KEY` | OpenAI API key | - |
-| `APP_PORT` | FastAPI port | `8058` |
-| `SERVER_PORT` | Streamlit port | `8501` |
-| `LLM_MODEL` | LLM model | `gpt-4` |
+| `APP_PORT` | Backend port | `8058` |
+| `DB_*` | PostgreSQL connection | `postgres` / `5432` / `vector_db` |
+| `LLM_PROVIDER` / `EMBEDDING_PROVIDER` | `openai` or `qwen` | `openai` |
+| `OPENAI_API_KEY` | OpenAI key | – |
+| `DASHSCOPE_API_KEY` | Qwen / DashScope key | – |
+| `LLM_CHOICE` | Chat model | `gpt-4o-mini` |
 | `EMBEDDING_MODEL` | Embedding model | `text-embedding-3-small` |
+| `REDIS_URL` | Redis (optional) | `redis://redis:6379/0` |
 
-### Docker Compose Overrides
-
-You can create a `docker-compose.override.yml` for custom configurations.
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-#### Database Connection Error
-
-```bash
-docker-compose ps postgres
-docker-compose logs postgres
-```
-
-#### OpenAI API Error
-
-```bash
-echo $OPENAI_API_KEY
-```
-
-#### Port Conflicts
-
-```bash
-netstat -an | grep :8058
-netstat -an | grep :8501
-```
+See `.env.example` for the full list.
 
 ## 📄 License
 
-MIT License - See `LICENSE` for details.
-
----
+[MIT](./LICENCE) © 2026 evander0x

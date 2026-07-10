@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agentic RAG",
+  title: "RAGentic",
   description: "AI-powered document Q&A with hybrid search",
 };
 

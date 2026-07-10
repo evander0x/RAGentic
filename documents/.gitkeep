@@ -1,0 +1,2 @@
+# Keep this directory in the repo so users have a place to drop PDFs.
+# PDFs in this folder are git-ignored (see root .gitignore).

@@ -9,3 +9,9 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# Node
+node_modules/
+
+# Sample documents (add your own; not committed)
+documents/*.pdf

@@ -111,7 +111,7 @@ async def lifespan(app: FastAPI):
 
 # Create FastAPI app
 app = FastAPI(
-    title="Agentic RAG",
+    title="RAGentic",
     description="AI agent combining vector search",
     version="1.1.0",
     lifespan=lifespan
