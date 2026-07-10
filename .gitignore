@@ -13,5 +13,9 @@ wheels/
 # Node
 node_modules/
 
-# Sample documents (add your own; not committed)
-documents/*.pdf
+# Sample documents (add your own; not committed except the bundled example sr2024.pdf)
+documents/sr2023.pdf
+documents/sr_2020.pdf
+documents/sr_2021.pdf
+documents/sr_2022.pdf
+documents/sr_2024_cb_v.pdf
