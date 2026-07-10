@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "6543:5432" 
+      - "6543:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -17,9 +17,21 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: agent_redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   api:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: agent_api
     command: uvicorn agent.api:app --host ${APP_HOST} --port ${APP_PORT}
@@ -31,14 +43,13 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  ui:
+  frontend:
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile
-    container_name: agent_ui
-    command: streamlit run ui/app.py --server.port=${SERVER_PORT} --server.address=${SERVER_HOST}
+    container_name: agent_frontend
     ports:
-      - "${SERVER_PORT}:${SERVER_PORT}"
+      - "3000:3000"
     env_file: .env
     depends_on:
       - api

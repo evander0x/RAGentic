@@ -17,4 +17,3 @@ ENV PATH="/app/.venv/bin:${PATH}"
 COPY . .
 
 EXPOSE 8058
-EXPOSE 8501

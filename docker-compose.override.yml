@@ -1,16 +1,19 @@
 services:
   api:
     volumes:
-      - .:/app
+      - ./backend:/app
       - api_venv:/app/.venv
     command: uvicorn agent.api:app --host ${APP_HOST} --port ${APP_PORT} --reload
 
-  ui:
+  frontend:
     volumes:
-      - .:/app
-      - ui_venv:/app/.venv
-    command: streamlit run ui/app.py --server.port=${SERVER_PORT} --server.address=${SERVER_HOST}
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    command: sh -c "test -d node_modules/.bin/next || npm ci; npm run dev"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=
 
 volumes:
   api_venv:
-  ui_venv:
+  frontend_node_modules:
